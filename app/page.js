@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Heart, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
 
 export default function Millgram() {
@@ -25,16 +25,19 @@ export default function Millgram() {
   }, []);
 
   const fetchPosts = async () => {
-    const res = await fetch('/api/posts');
-    if (res.ok) {
-      const data = await res.json();
-      setPosts(data);
+    try {
+      const res = await fetch('/api/posts');
+      if (res.ok) {
+        const data = await res.json();
+        setPosts(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
-  // Сжатие фото перед отправкой, чтобы быстро грузилось
   const handleImageUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
     const reader = new FileReader();
@@ -51,7 +54,7 @@ export default function Millgram() {
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         setImagePreview(canvas.toDataURL('image/jpeg', 0.7));
       };
-      img.src = event.target.result;
+      img.src = event.target?.result;
     };
     reader.readAsDataURL(file);
   };
@@ -61,25 +64,28 @@ export default function Millgram() {
     if (!imagePreview) return;
     setLoading(true);
 
-    const res = await fetch('/api/posts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'create',
-        author: username,
-        image: imagePreview,
-        caption,
-      }),
-    });
+    try {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          author: username,
+          image: imagePreview,
+          caption,
+        }),
+      });
 
-    if (res.ok) {
-      const updated = await res.json();
-      setPosts(updated);
-      setCaption('');
-      setImagePreview('');
-      setIsModalOpen(false);
+      if (res.ok) {
+        const updated = await res.json();
+        setPosts(Array.isArray(updated) ? updated : []);
+        setCaption('');
+        setImagePreview('');
+        setIsModalOpen(false);
+      }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleLike = async (postId) => {
@@ -89,7 +95,8 @@ export default function Millgram() {
       body: JSON.stringify({ action: 'like', postId }),
     });
     if (res.ok) {
-      setPosts(await res.json());
+      const updated = await res.json();
+      setPosts(Array.isArray(updated) ? updated : []);
     }
   };
 
@@ -109,7 +116,8 @@ export default function Millgram() {
     });
 
     if (res.ok) {
-      setPosts(await res.json());
+      const updated = await res.json();
+      setPosts(Array.isArray(updated) ? updated : []);
       setCommentInputs({ ...commentInputs, [postId]: '' });
     }
   };
@@ -124,7 +132,6 @@ export default function Millgram() {
 
   return (
     <div className="min-h-screen bg-black text-white pb-20">
-      {/* Шапка */}
       <header className="sticky top-0 z-10 bg-black/90 backdrop-blur border-b border-zinc-800 px-4 py-3">
         <div className="max-w-md mx-auto flex justify-between items-center">
           <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent">
@@ -149,7 +156,6 @@ export default function Millgram() {
         </div>
       </header>
 
-      {/* Лента */}
       <main className="max-w-md mx-auto pt-4 px-2 space-y-6">
         {posts.length === 0 ? (
           <div className="text-center text-zinc-500 py-20">
@@ -158,21 +164,18 @@ export default function Millgram() {
         ) : (
           posts.map((post) => (
             <article key={post.id} className="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden">
-              {/* Автор */}
               <div className="flex items-center justify-between px-4 py-3">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-fuchsia-600 flex items-center justify-center font-bold text-sm">
-                    {post.author[0]?.toUpperCase()}
+                    {post.author?.[0]?.toUpperCase() || '?'}
                   </div>
                   <span className="font-semibold text-sm">{post.author}</span>
                 </div>
                 <span className="text-xs text-zinc-500">{post.createdAt}</span>
               </div>
 
-              {/* Фото */}
               <img src={post.image} alt="Post" className="w-full max-h-[500px] object-cover bg-zinc-900" />
 
-              {/* Действия */}
               <div className="p-4 space-y-2">
                 <div className="flex items-center gap-4">
                   <button
@@ -188,7 +191,6 @@ export default function Millgram() {
                   </div>
                 </div>
 
-                {/* Описание */}
                 {post.caption && (
                   <p className="text-sm">
                     <span className="font-semibold mr-2">{post.author}</span>
@@ -196,7 +198,6 @@ export default function Millgram() {
                   </p>
                 )}
 
-                {/* Комментарии */}
                 {post.comments?.length > 0 && (
                   <div className="space-y-1 pt-1 border-t border-zinc-900">
                     {post.comments.map((c, idx) => (
@@ -208,7 +209,6 @@ export default function Millgram() {
                   </div>
                 )}
 
-                {/* Поле комментария */}
                 <div className="flex items-center gap-2 pt-2">
                   <input
                     type="text"
@@ -231,7 +231,6 @@ export default function Millgram() {
         )}
       </main>
 
-      {/* Модальное окно создания поста */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
           <form
@@ -270,6 +269,16 @@ export default function Millgram() {
               type="submit"
               disabled={loading || !imagePreview}
               className="w-full py-2.5 rounded-lg font-semibold text-sm bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50"
+            >
+              {loading ? 'Публикация...' : 'Опубликовать'}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+         className="w-full py-2.5 rounded-lg font-semibold text-sm bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50"
             >
               {loading ? 'Публикация...' : 'Опубликовать'}
             </button>
