@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Heart, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
 
 export default function Millgram() {
   const [posts, setPosts] = useState([]);
@@ -46,9 +45,9 @@ export default function Millgram() {
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const MAX_WIDTH = 800;
-        const scaleSize = MAX_WIDTH / img.width;
+        const scale = MAX_WIDTH / img.width;
         canvas.width = MAX_WIDTH;
-        canvas.height = img.height * scaleSize;
+        canvas.height = img.height * scale;
 
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -137,20 +136,21 @@ export default function Millgram() {
           <h1 className="text-2xl font-bold tracking-tight bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent">
             Millgram
           </h1>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={changeName}
-              className="flex items-center gap-1 text-xs bg-zinc-900 border border-zinc-700 px-2.5 py-1.5 rounded-full hover:bg-zinc-800"
+              className="text-xs bg-zinc-900 border border-zinc-700 px-3 py-1.5 rounded-full hover:bg-zinc-800"
             >
-              <User size={14} />
-              {username}
+              👤 {username}
             </button>
             <button
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="text-white hover:text-pink-500 transition"
+              className="w-8 h-8 rounded-lg border border-zinc-700 bg-zinc-900 hover:border-pink-500 flex items-center justify-center text-lg font-bold"
               title="Новый пост"
             >
-              <PlusSquare size={26} />
+              +
             </button>
           </div>
         </div>
@@ -179,14 +179,17 @@ export default function Millgram() {
               <div className="p-4 space-y-2">
                 <div className="flex items-center gap-4">
                   <button
+                    type="button"
                     onClick={() => handleLike(post.id)}
                     className="flex items-center gap-1.5 text-zinc-200 hover:text-red-500 transition active:scale-125"
                   >
-                    <Heart size={24} className={post.likes > 0 ? 'fill-red-500 text-red-500' : ''} />
+                    <span className={post.likes > 0 ? 'text-red-500 text-lg' : 'text-lg'}>
+                      {post.likes > 0 ? '♥' : '♡'}
+                    </span>
                     <span className="text-sm font-semibold">{post.likes}</span>
                   </button>
                   <div className="flex items-center gap-1.5 text-zinc-400">
-                    <MessageCircle size={24} />
+                    <span className="text-base">💬</span>
                     <span className="text-sm">{post.comments?.length || 0}</span>
                   </div>
                 </div>
@@ -219,10 +222,11 @@ export default function Millgram() {
                     className="flex-1 bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none"
                   />
                   <button
+                    type="button"
                     onClick={() => handleComment(post.id)}
-                    className="text-blue-500 hover:text-blue-400 text-xs font-semibold"
+                    className="text-blue-500 hover:text-blue-400 text-xs font-semibold px-2"
                   >
-                    <Send size={16} />
+                    ➤
                   </button>
                 </div>
               </div>
@@ -277,15 +281,5 @@ export default function Millgram() {
       )}
     </div>
   );
-}
-         className="w-full py-2.5 rounded-lg font-semibold text-sm bg-gradient-to-r from-pink-500 to-purple-600 hover:opacity-90 disabled:opacity-50"
-            >
-              {loading ? 'Публикация...' : 'Опубликовать'}
-            </button>
-          </form>
-        </div>
-      )}
-    </div>
-  );
     }
-    
+                
