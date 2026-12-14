@@ -1,0 +1,279 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+
+export default function Millgram() {
+  const [posts, setPosts] = useState([]);
+  const [username, setUsername] = useState('user');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [imagePreview, setImagePreview] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [commentInputs, setCommentInputs] = useState({});
+
+  useEffect(() => {
+    const savedName = localStorage.getItem('millgram_user');
+    if (savedName) {
+      setUsername(savedName);
+    } else {
+      const randomUser = 'user_' + Math.floor(1000 + Math.random() * 9000);
+      setUsername(randomUser);
+      localStorage.setItem('millgram_user', randomUser);
+    }
+    fetchPosts();
+  }, []);
+
+  const fetchPosts = async () => {
+    try {
+      const res = await fetch('/api/posts');
+      if (res.ok) {
+        const data = await res.json();
+        setPosts(Array.isArray(data) ? data : []);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxWidth = 800;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setImagePreview(canvas.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = event.target?.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handlePublish = async (e) => {
+    e.preventDefault();
+    if (!imagePreview) return;
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create',
+          author: username,
+          image: imagePreview,
+          caption,
+        }),
+      });
+
+      if (res.ok) {
+        const updated = await res.json();
+        setPosts(Array.isArray(updated) ? updated : []);
+        setCaption('');
+        setImagePreview('');
+        setIsModalOpen(false);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLike = async (postId) => {
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'like', postId }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setPosts(Array.isArray(updated) ? updated : []);
+    }
+  };
+
+  const handleComment = async (postId) => {
+    const text = commentInputs[postId];
+    if (!text?.trim()) return;
+
+    const res = await fetch('/api/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'comment',
+        postId,
+        author: username,
+        text,
+      }),
+    });
+
+    if (res.ok) {
+      const updated = await res.json();
+      setPosts(Array.isArray(updated) ? updated : []);
+      setCommentInputs({ ...commentInputs, [postId]: '' });
+    }
+  };
+
+  const changeName = () => {
+    const newName = prompt('Введи свой ник в Millgram:', username);
+    if (newName && newName.trim()) {
+      setUsername(newName.trim());
+      localStorage.setItem('millgram_user', newName.trim());
+    }
+  };
+
+  return (
+    <div>
+      <header className="mg-header">
+        <div className="mg-header-inner">
+          <div className="mg-logo">Millgram</div>
+          <div className="mg-actions">
+            <button type="button" onClick={changeName} className="mg-user-btn">
+              👤 {username}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="mg-plus-btn"
+              title="Новый пост"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mg-feed">
+        {posts.length === 0 ? (
+          <div className="mg-empty">
+            Пока нет постов. Нажми <b>+</b> сверху, чтобы выложить первый!
+          </div>
+        ) : (
+          posts.map((post) => (
+            <article key={post.id} className="mg-post">
+              <div className="mg-post-head">
+                <div className="mg-author-wrap">
+                  <div className="mg-avatar">
+                    {(post.author?.[0] || '?').toUpperCase()}
+                  </div>
+                  <span className="mg-author">{post.author}</span>
+                </div>
+                <span className="mg-date">{post.createdAt}</span>
+              </div>
+
+              <img src={post.image} alt="Post" className="mg-img" />
+
+              <div className="mg-post-body">
+                <div className="mg-post-stats">
+                  <button
+                    type="button"
+                    onClick={() => handleLike(post.id)}
+                    className={post.likes > 0 ? 'mg-like-btn liked' : 'mg-like-btn'}
+                  >
+                    <span>{post.likes > 0 ? '♥' : '♡'}</span>
+                    <span>{post.likes}</span>
+                  </button>
+                  <span style={{ color: '#a1a1aa', fontSize: '13px' }}>
+                    💬 {post.comments?.length || 0}
+                  </span>
+                </div>
+
+                {post.caption && (
+                  <div className="mg-caption">
+                    <b>{post.author}</b> {post.caption}
+                  </div>
+                )}
+
+                {post.comments?.length > 0 && (
+                  <div className="mg-comments">
+                    {post.comments.map((c, idx) => (
+                      <div key={idx} className="mg-comment">
+                        <b>{c.author}:</b> {c.text}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mg-comment-form">
+                  <input
+                    type="text"
+                    placeholder="Добавить комментарий..."
+                    value={commentInputs[post.id] || ''}
+                    onChange={(e) =>
+                      setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
+                    }
+                    onKeyDown={(e) => e.key === 'Enter' && handleComment(post.id)}
+                    className="mg-comment-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleComment(post.id)}
+                    className="mg-send-btn"
+                  >
+                    ➤
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </main>
+
+      {isModalOpen && (
+        <div className="mg-modal-backdrop">
+          <form onSubmit={handlePublish} className="mg-modal">
+            <div className="mg-modal-top">
+              <h3>Новый пост в Millgram</h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="mg-close-btn"
+              >
+                ✕
+              </button>
+            </div>
+
+            <label className="mg-dropzone">
+              {imagePreview ? (
+                <img src={imagePreview} alt="Preview" className="mg-preview" />
+              ) : (
+                <span>Нажми, чтобы выбрать фото</span>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                style={{ display: 'none' }}
+                required
+              />
+            </label>
+
+            <textarea
+              placeholder="Напиши подпись к фото..."
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              rows={2}
+              className="mg-textarea"
+            />
+
+            <button
+              type="submit"
+              disabled={loading || !imagePreview}
+              className="mg-publish-btn"
+            >
+              {loading ? 'Публикация...' : 'Опубликовать'}
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+        }
+    
