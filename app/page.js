@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { Heart, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
 
 export default function Millgram() {
   const [posts, setPosts] = useState([]);
@@ -148,8 +149,14 @@ export default function Millgram() {
         <div className="mg-header-inner">
           <div className="mg-logo">Millgram</div>
           <div className="mg-actions">
-            <button type="button" onClick={changeName} className="mg-user-btn">
-              👤 {username}
+            <button
+              type="button"
+              onClick={changeName}
+              className="mg-user-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <User size={14} />
+              <span>{username}</span>
             </button>
             <button
               type="button"
@@ -159,8 +166,9 @@ export default function Millgram() {
               }}
               className="mg-plus-btn"
               title="Новый пост"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
-              +
+              <PlusSquare size={20} />
             </button>
           </div>
         </div>
@@ -193,11 +201,23 @@ export default function Millgram() {
                     onClick={() => handleLike(post.id)}
                     className={post.likes > 0 ? 'mg-like-btn liked' : 'mg-like-btn'}
                   >
-                    <span>{post.likes > 0 ? '♥' : '♡'}</span>
+                    <Heart
+                      size={20}
+                      fill={post.likes > 0 ? 'currentColor' : 'none'}
+                    />
                     <span>{post.likes}</span>
                   </button>
-                  <span style={{ color: '#a1a1aa', fontSize: '13px' }}>
-                    💬 {post.comments?.length || 0}
+                  <span
+                    style={{
+                      color: '#a1a1aa',
+                      fontSize: '13px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}
+                  >
+                    <MessageCircle size={19} />
+                    <span>{post.comments?.length || 0}</span>
                   </span>
                 </div>
 
@@ -232,8 +252,10 @@ export default function Millgram() {
                     type="button"
                     onClick={() => handleComment(post.id)}
                     className="mg-send-btn"
+                    title="Отправить"
+                    style={{ display: 'inline-flex', alignItems: 'center' }}
                   >
-                    ➤
+                    <Send size={16} />
                   </button>
                 </div>
               </div>
