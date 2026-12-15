@@ -1,11 +1,18 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Heart, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
+import { Heart, LogOut, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
 
 export default function Millgram() {
   const [posts, setPosts] = useState([]);
-  const [username, setUsername] = useState('user');
+  const [username, setUsername] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+
+  // 'none' | 'login' | 'register'
+  const [authMode, setAuthMode] = useState('none');
+  const [authInput, setAuthInput] = useState('');
+  const [authError, setAuthError] = useState('');
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [caption, setCaption] = useState('');
   const [imagePreview, setImagePreview] = useState('');
@@ -17,11 +24,8 @@ export default function Millgram() {
     const savedName = localStorage.getItem('millgram_user');
     if (savedName) {
       setUsername(savedName);
-    } else {
-      const randomUser = 'user_' + Math.floor(1000 + Math.random() * 9000);
-      setUsername(randomUser);
-      localStorage.setItem('millgram_user', randomUser);
     }
+    setAuthReady(true);
     fetchPosts();
   }, []);
 
@@ -35,6 +39,39 @@ export default function Millgram() {
     } catch (err) {
       console.error(err);
     }
+  };
+
+  const handleAuthSubmit = (e) => {
+    e.preventDefault();
+    const clean = authInput.trim().slice(0, 30);
+    if (!clean) {
+      setAuthError('Введи ник');
+      return;
+    }
+
+    const accounts = JSON.parse(localStorage.getItem('millgram_accounts') || '[]');
+
+    if (authMode === 'register') {
+      if (!accounts.includes(clean)) {
+        accounts.push(clean);
+        localStorage.setItem('millgram_accounts', JSON.stringify(accounts));
+      }
+    }
+
+    localStorage.setItem('millgram_user', clean);
+    setUsername(clean);
+    setAuthInput('');
+    setAuthError('');
+    setAuthMode('none');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('millgram_user');
+    setUsername('');
+    setAuthMode('none');
+    setAuthInput('');
+    setAuthError('');
+    setIsModalOpen(false);
   };
 
   const handleImageUpload = (e) => {
@@ -139,29 +176,95 @@ export default function Millgram() {
     }
   };
 
-  const changeName = () => {
-    const newName = prompt('Введи свой ник в Millgram:', username);
-    if (newName && newName.trim()) {
-      setUsername(newName.trim());
-      localStorage.setItem('millgram_user', newName.trim());
-    }
-  };
+  if (!authReady) {
+    return null;
+  }
+
+  if (!username) {
+    return (
+      <div className="mg-welcome">
+        <div className="mg-welcome-card">
+          <div className="mg-logo">miligram</div>
+          <h1 className="mg-welcome-title">Добро пожаловать в miligram</h1>
+
+          {authMode === 'none' && (
+            <div className="mg-welcome-btns">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setAuthInput('');
+                  setAuthMode('login');
+                }}
+                className="mg-btn-primary"
+              >
+                Войти
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError('');
+                  setAuthInput('');
+                  setAuthMode('register');
+                }}
+                className="mg-btn-secondary"
+              >
+                Зарегистрироваться
+              </button>
+            </div>
+          )}
+
+          {authMode !== 'none' && (
+            <form onSubmit={handleAuthSubmit} className="mg-auth-form">
+              <input
+                type="text"
+                placeholder={
+                  authMode === 'login' ? 'Введи свой ник для входа' : 'Придумай новый ник'
+                }
+                value={authInput}
+                onChange={(e) => {
+                  setAuthInput(e.target.value);
+                  setAuthError('');
+                }}
+                className="mg-input"
+                autoFocus
+              />
+              {authError && (
+                <div style={{ color: '#f87171', fontSize: '12px' }}>{authError}</div>
+              )}
+              <button type="submit" className="mg-btn-primary">
+                {authMode === 'login' ? 'Войти' : 'Зарегистрироваться'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('none');
+                  setAuthError('');
+                }}
+                className="mg-btn-secondary"
+              >
+                Назад
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
       <header className="mg-header">
         <div className="mg-header-inner">
-          <div className="mg-logo">Millgram</div>
+          <div className="mg-logo">miligram</div>
           <div className="mg-actions">
-            <button
-              type="button"
-              onClick={changeName}
+            <span
               className="mg-user-btn"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <User size={14} />
               <span>{username}</span>
-            </button>
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -173,6 +276,15 @@ export default function Millgram() {
               style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <PlusSquare size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mg-logout-btn"
+              title="Выйти из аккаунта"
+            >
+              <LogOut size={14} />
+              <span>Выйти</span>
             </button>
           </div>
         </div>
@@ -277,7 +389,7 @@ export default function Millgram() {
         <div className="mg-modal-backdrop">
           <form onSubmit={handlePublish} className="mg-modal">
             <div className="mg-modal-top">
-              <h3>Новый пост в Millgram</h3>
+              <h3>Новый пост в miligram</h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
@@ -313,6 +425,22 @@ export default function Millgram() {
               type="submit"
               disabled={loading || !imagePreview}
               className="mg-publish-btn"
+            >
+              {loading ? 'Публикация...' : 'Опубликовать'}
+            </button>
+
+            {errorMsg && (
+              <div style={{ color: '#f87171', fontSize: '12px', textAlign: 'center' }}>
+                {errorMsg}
+              </div>
+            )}
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+blish-btn"
             >
               {loading ? 'Публикация...' : 'Опубликовать'}
             </button>
