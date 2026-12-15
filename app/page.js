@@ -9,6 +9,7 @@ export default function Millgram() {
   const [caption, setCaption] = useState('');
   const [imagePreview, setImagePreview] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [commentInputs, setCommentInputs] = useState({});
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export default function Millgram() {
   };
 
   const handleImageUpload = (e) => {
+    setErrorMsg('');
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -46,8 +48,8 @@ export default function Millgram() {
         const canvas = document.createElement('canvas');
         const maxWidth = 800;
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
 
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -60,9 +62,14 @@ export default function Millgram() {
 
   const handlePublish = async (e) => {
     e.preventDefault();
-    if (!imagePreview) return;
-    setLoading(true);
+    setErrorMsg('');
 
+    if (!imagePreview) {
+      setErrorMsg('Сначала выбери фото');
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch('/api/posts', {
         method: 'POST',
@@ -75,13 +82,19 @@ export default function Millgram() {
         }),
       });
 
-      if (res.ok) {
-        const updated = await res.json();
-        setPosts(Array.isArray(updated) ? updated : []);
-        setCaption('');
-        setImagePreview('');
-        setIsModalOpen(false);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data?.error || `Ошибка публикации (${res.status})`);
+        return;
       }
+
+      setPosts(Array.isArray(data) ? data : []);
+      setCaption('');
+      setImagePreview('');
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error(err);
+      setErrorMsg('Ошибка сети при отправке поста');
     } finally {
       setLoading(false);
     }
@@ -140,7 +153,10 @@ export default function Millgram() {
             </button>
             <button
               type="button"
-              onClick={() => setIsModalOpen(true)}
+              onClick={() => {
+                setErrorMsg('');
+                setIsModalOpen(true);
+              }}
               className="mg-plus-btn"
               title="Новый пост"
             >
@@ -251,7 +267,6 @@ export default function Millgram() {
                 accept="image/*"
                 onChange={handleImageUpload}
                 style={{ display: 'none' }}
-                required
               />
             </label>
 
@@ -270,10 +285,15 @@ export default function Millgram() {
             >
               {loading ? 'Публикация...' : 'Опубликовать'}
             </button>
+
+            {errorMsg && (
+              <div style={{ color: '#f87171', fontSize: '12px', textAlign: 'center' }}>
+                {errorMsg}
+              </div>
+            )}
           </form>
         </div>
       )}
     </div>
   );
-        }
-    
+}
