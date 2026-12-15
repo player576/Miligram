@@ -15,14 +15,28 @@ function getRedis() {
   });
 }
 
+function normalizePosts(rawPosts) {
+  if (!Array.isArray(rawPosts)) return [];
+  return rawPosts.map((post) => {
+    const likedBy = Array.isArray(post.likedBy) ? post.likedBy : [];
+    const likes = likedBy.length > 0 ? likedBy.length : Number(post.likes) || 0;
+    return {
+      ...post,
+      likedBy,
+      likes,
+      comments: Array.isArray(post.comments) ? post.comments : [],
+    };
+  });
+}
+
 export async function GET() {
   try {
     const redis = getRedis();
     if (!redis) {
       return NextResponse.json([]);
     }
-    const posts = (await redis.get(POSTS_KEY)) || [];
-    return NextResponse.json(Array.isArray(posts) ? posts : []);
+    const posts = normalizePosts((await redis.get(POSTS_KEY)) || []);
+    return NextResponse.json(posts);
   } catch (error) {
     console.error('GET /api/posts error:', error);
     return NextResponse.json({ error: 'Ошибка загрузки постов' }, { status: 500 });
@@ -40,8 +54,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    let posts = (await redis.get(POSTS_KEY)) || [];
-    if (!Array.isArray(posts)) posts = [];
+    let posts = normalizePosts((await redis.get(POSTS_KEY)) || []);
 
     if (body.action === 'create') {
       const newPost = {
@@ -50,6 +63,7 @@ export async function POST(req) {
         image: String(body.image || ''),
         caption: String(body.caption || '').slice(0, 500),
         likes: 0,
+        likedBy: [],
         comments: [],
         createdAt: new Date().toLocaleString('ru-RU', {
           day: '2-digit',
@@ -62,9 +76,21 @@ export async function POST(req) {
     }
 
     if (body.action === 'like') {
-      posts = posts.map((post) =>
-        post.id === body.postId ? { ...post, likes: (Number(post.likes) || 0) + 1 } : post
-      );
+      const user = String(body.user || body.author || 'anon').trim() || 'anon';
+      posts = posts.map((post) => {
+        if (post.id !== body.postId) return post;
+
+        const alreadyLiked = post.likedBy.includes(user);
+        const updatedLikedBy = alreadyLiked
+          ? post.likedBy.filter((u) => u !== user)
+          : [...post.likedBy, user];
+
+        return {
+          ...post,
+          likedBy: updatedLikedBy,
+          likes: updatedLikedBy.length,
+        };
+      });
     }
 
     if (body.action === 'comment') {
@@ -75,7 +101,7 @@ export async function POST(req) {
             ? {
                 ...post,
                 comments: [
-                  ...(Array.isArray(post.comments) ? post.comments : []),
+                  ...post.comments,
                   { author: String(body.author || 'Гость').slice(0, 40), text: cleanText },
                 ],
               }
@@ -88,6 +114,9 @@ export async function POST(req) {
     return NextResponse.json(posts);
   } catch (error) {
     console.error('POST /api/posts error:', error);
-    return NextResponse.json({ error: 'Ошибка сервера' }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || 'Ошибка сервера' },
+      { status: 500 }
+    );
   }
 }
