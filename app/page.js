@@ -105,7 +105,11 @@ export default function Millgram() {
     const res = await fetch('/api/posts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'like', postId }),
+      body: JSON.stringify({
+        action: 'like',
+        postId,
+        user: username,
+      }),
     });
     if (res.ok) {
       const updated = await res.json();
@@ -180,87 +184,92 @@ export default function Millgram() {
             Пока нет постов. Нажми <b>+</b> сверху, чтобы выложить первый!
           </div>
         ) : (
-          posts.map((post) => (
-            <article key={post.id} className="mg-post">
-              <div className="mg-post-head">
-                <div className="mg-author-wrap">
-                  <div className="mg-avatar">
-                    {(post.author?.[0] || '?').toUpperCase()}
+          posts.map((post) => {
+            const isLiked = Array.isArray(post.likedBy) && post.likedBy.includes(username);
+            const likesCount = Number(post.likes) || 0;
+
+            return (
+              <article key={post.id} className="mg-post">
+                <div className="mg-post-head">
+                  <div className="mg-author-wrap">
+                    <div className="mg-avatar">
+                      {(post.author?.[0] || '?').toUpperCase()}
+                    </div>
+                    <span className="mg-author">{post.author}</span>
                   </div>
-                  <span className="mg-author">{post.author}</span>
+                  <span className="mg-date">{post.createdAt}</span>
                 </div>
-                <span className="mg-date">{post.createdAt}</span>
-              </div>
 
-              <img src={post.image} alt="Post" className="mg-img" />
+                <img src={post.image} alt="Post" className="mg-img" />
 
-              <div className="mg-post-body">
-                <div className="mg-post-stats">
-                  <button
-                    type="button"
-                    onClick={() => handleLike(post.id)}
-                    className={post.likes > 0 ? 'mg-like-btn liked' : 'mg-like-btn'}
-                  >
-                    <Heart
-                      size={20}
-                      fill={post.likes > 0 ? 'currentColor' : 'none'}
+                <div className="mg-post-body">
+                  <div className="mg-post-stats">
+                    <button
+                      type="button"
+                      onClick={() => handleLike(post.id)}
+                      className={isLiked ? 'mg-like-btn liked' : 'mg-like-btn'}
+                    >
+                      <Heart
+                        size={20}
+                        fill={isLiked ? 'currentColor' : 'none'}
+                      />
+                      <span>{likesCount}</span>
+                    </button>
+                    <span
+                      style={{
+                        color: '#a1a1aa',
+                        fontSize: '13px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <MessageCircle size={19} />
+                      <span>{post.comments?.length || 0}</span>
+                    </span>
+                  </div>
+
+                  {post.caption && (
+                    <div className="mg-caption">
+                      <b>{post.author}</b> {post.caption}
+                    </div>
+                  )}
+
+                  {post.comments?.length > 0 && (
+                    <div className="mg-comments">
+                      {post.comments.map((c, idx) => (
+                        <div key={idx} className="mg-comment">
+                          <b>{c.author}:</b> {c.text}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mg-comment-form">
+                    <input
+                      type="text"
+                      placeholder="Добавить комментарий..."
+                      value={commentInputs[post.id] || ''}
+                      onChange={(e) =>
+                        setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
+                      }
+                      onKeyDown={(e) => e.key === 'Enter' && handleComment(post.id)}
+                      className="mg-comment-input"
                     />
-                    <span>{post.likes}</span>
-                  </button>
-                  <span
-                    style={{
-                      color: '#a1a1aa',
-                      fontSize: '13px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                    }}
-                  >
-                    <MessageCircle size={19} />
-                    <span>{post.comments?.length || 0}</span>
-                  </span>
-                </div>
-
-                {post.caption && (
-                  <div className="mg-caption">
-                    <b>{post.author}</b> {post.caption}
+                    <button
+                      type="button"
+                      onClick={() => handleComment(post.id)}
+                      className="mg-send-btn"
+                      title="Отправить"
+                      style={{ display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      <Send size={16} />
+                    </button>
                   </div>
-                )}
-
-                {post.comments?.length > 0 && (
-                  <div className="mg-comments">
-                    {post.comments.map((c, idx) => (
-                      <div key={idx} className="mg-comment">
-                        <b>{c.author}:</b> {c.text}
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="mg-comment-form">
-                  <input
-                    type="text"
-                    placeholder="Добавить комментарий..."
-                    value={commentInputs[post.id] || ''}
-                    onChange={(e) =>
-                      setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
-                    }
-                    onKeyDown={(e) => e.key === 'Enter' && handleComment(post.id)}
-                    className="mg-comment-input"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleComment(post.id)}
-                    className="mg-send-btn"
-                    title="Отправить"
-                    style={{ display: 'inline-flex', alignItems: 'center' }}
-                  >
-                    <Send size={16} />
-                  </button>
                 </div>
-              </div>
-            </article>
-          ))
+              </article>
+            );
+          })
         )}
       </main>
 
