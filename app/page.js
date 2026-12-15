@@ -440,7 +440,6 @@ export default function Millgram() {
     </div>
   );
 }
-5px',
                       }}
                     
                       <MessageCircle size={19} />
