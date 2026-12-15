@@ -440,6 +440,113 @@ export default function Millgram() {
     </div>
   );
 }
+5px',
+                      }}
+                    >
+                      <MessageCircle size={19} />
+                      <span>{post.comments?.length || 0}</span>
+                    </span>
+                  </div>
+
+                  {post.caption && (
+                    <div className="mg-caption">
+                      <b>{post.author}</b> {post.caption}
+                    </div>
+                  )}
+
+                  {post.comments?.length > 0 && (
+                    <div className="mg-comments">
+                      {post.comments.map((c, idx) => (
+                        <div key={idx} className="mg-comment">
+                          <b>{c.author}:</b> {c.text}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mg-comment-form">
+                    <input
+                      type="text"
+                      placeholder="Добавить комментарий..."
+                      value={commentInputs[post.id] || ''}
+                      onChange={(e) =>
+                        setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
+                      }
+                      onKeyDown={(e) => e.key === 'Enter' && handleComment(post.id)}
+                      className="mg-comment-input"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleComment(post.id)}
+                      className="mg-send-btn"
+                      title="Отправить"
+                      style={{ display: 'inline-flex', alignItems: 'center' }}
+                    >
+                      <Send size={16} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </main>
+
+      {isModalOpen && (
+        <div className="mg-modal-backdrop">
+          <form onSubmit={handlePublish} className="mg-modal">
+            <div className="mg-modal-top">
+              <h3>Новый пост в miligram</h3>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="mg-close-btn"
+              >
+                ✕
+              </button>
+            </div>
+
+            <label className="mg-dropzone">
+              {imagePreview ? (
+                <img src={imagePreview} alt="Preview" className="mg-preview" />
+              ) : (
+                <span>Нажми, чтобы выбрать фото</span>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                style={{ display: 'none' }}
+              />
+            </label>
+
+            <textarea
+              placeholder="Напиши подпись к фото..."
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              rows={2}
+              className="mg-textarea"
+            />
+
+            <button
+              type="submit"
+              disabled={loading || !imagePreview}
+              className="mg-publish-btn"
+            >
+              {loading ? 'Публикация...' : 'Опубликовать'}
+            </button>
+
+            {errorMsg && (
+              <div style={{ color: '#f87171', fontSize: '12px', textAlign: 'center' }}>
+                {errorMsg}
+              </div>
+            )}
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
 blish-btn"
             >
               {loading ? 'Публикация...' : 'Опубликовать'}
