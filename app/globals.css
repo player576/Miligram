@@ -8,7 +8,7 @@ body {
   background: #000000;
   color: #ffffff;
   font-family: system-ui, -apple-system, sans-serif;
-  padding-bottom: 64px;
+  padding-bottom: 84px;
 }
 
 .mg-header {
@@ -39,7 +39,7 @@ body {
 .mg-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .mg-user-btn {
@@ -63,6 +63,19 @@ body {
   cursor: pointer;
 }
 
+.mg-logout-btn {
+  background: #18181b;
+  color: #f87171;
+  border: 1px solid #3f3f46;
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .mg-feed {
   max-width: 460px;
   margin: 16px auto 0;
@@ -72,11 +85,24 @@ body {
   gap: 20px;
 }
 
+.mg-notice {
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 13px;
+  color: #d4d4d8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .mg-empty {
   text-align: center;
   color: #71717a;
-  padding: 60px 16px;
+  padding: 48px 16px;
   font-size: 14px;
+  line-height: 1.5;
 }
 
 .mg-post {
@@ -86,22 +112,42 @@ body {
   overflow: hidden;
 }
 
+.mg-millis-card {
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.mg-millis-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.16);
+  color: #f472b6;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+}
+
 .mg-post-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 10px 14px;
+  gap: 8px;
 }
 
 .mg-author-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .mg-avatar {
   width: 32px;
   height: 32px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: linear-gradient(45deg, #f59e0b, #d946ef);
   display: flex;
@@ -114,6 +160,36 @@ body {
 .mg-author {
   font-size: 14px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mg-follow-btn {
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #ec4899;
+  background: rgba(236, 72, 153, 0.14);
+  color: #f472b6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mg-follow-btn.following {
+  border-color: #3f3f46;
+  background: #18181b;
+  color: #e4e4e7;
+}
+
+.mg-post-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .mg-date {
@@ -121,9 +197,34 @@ body {
   color: #71717a;
 }
 
+.mg-delete-btn {
+  background: none;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-delete-btn:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
+
 .mg-img {
   width: 100%;
   max-height: 480px;
+  object-fit: cover;
+  background: #18181b;
+  display: block;
+}
+
+.mg-millis-media {
+  width: 100%;
+  max-height: 540px;
   object-fit: cover;
   background: #18181b;
   display: block;
@@ -199,6 +300,115 @@ body {
   cursor: pointer;
 }
 
+.mg-profile-card {
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mg-profile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mg-profile-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(45deg, #ec4899, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.mg-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mg-stat-box {
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+
+.mg-stat-num {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.mg-stat-label {
+  font-size: 11px;
+  color: #a1a1aa;
+  margin-top: 2px;
+}
+
+.mg-following-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mg-chip {
+  background: #18181b;
+  border: 1px solid #3f3f46;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #e4e4e7;
+}
+
+.mg-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: rgba(9, 9, 11, 0.96);
+  border-top: 1px solid #27272a;
+  padding: 8px 12px;
+}
+
+.mg-bottom-nav-inner {
+  max-width: 460px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mg-nav-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 7px 6px;
+  color: #a1a1aa;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.mg-nav-btn.active {
+  color: #ffffff;
+  background: #18181b;
+  border-color: #3f3f46;
+}
+
 .mg-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -234,6 +444,29 @@ body {
   color: #a1a1aa;
   font-size: 18px;
   cursor: pointer;
+}
+
+.mg-kind-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mg-kind-btn {
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #3f3f46;
+  background: #09090b;
+  color: #a1a1aa;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mg-kind-btn.active {
+  background: rgba(236, 72, 153, 0.16);
+  border-color: #ec4899;
+  color: #ffffff;
 }
 
 .mg-dropzone {
@@ -357,40 +590,4 @@ body {
   color: #ffffff;
   font-size: 14px;
   outline: none;
-}
-
-.mg-logout-btn {
-  background: #18181b;
-  color: #f87171;
-  border: 1px solid #3f3f46;
-  border-radius: 999px;
-  padding: 6px 10px;
-  font-size: 12px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.mg-post-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mg-delete-btn {
-  background: none;
-  border: none;
-  color: #71717a;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mg-delete-btn:hover {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.12);
 }
