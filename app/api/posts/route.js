@@ -110,6 +110,24 @@ export async function POST(req) {
       }
     }
 
+    if (body.action === 'delete') {
+      const currentUser = String(body.user || body.author || '').trim();
+      const targetPost = posts.find((post) => post.id === body.postId);
+
+      if (!targetPost) {
+        return NextResponse.json({ error: 'Пост не найден' }, { status: 404 });
+      }
+
+      if (!currentUser || targetPost.author !== currentUser) {
+        return NextResponse.json(
+          { error: 'Удалять можно только свои посты' },
+          { status: 403 }
+        );
+      }
+
+      posts = posts.filter((post) => post.id !== body.postId);
+    }
+
     await redis.set(POSTS_KEY, posts);
     return NextResponse.json(posts);
   } catch (error) {
