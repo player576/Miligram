@@ -646,6 +646,307 @@ export default function Millgram() {
                       {person}
                     </span>
                   ))}
+                </divsetAuthError('');
+                }}
+                className="mg-btn-secondary"
+              >
+                Назад
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const regularPosts = posts.filter((p) => p.kind !== 'millis');
+  const feedPosts = regularPosts.filter(
+    (p) => p.author === username || following.includes(p.author)
+  );
+  const millisItems = posts.filter((p) => p.kind === 'millis');
+  const myPosts = posts.filter((p) => p.author === username);
+
+  const renderPostCard = (post, isMillisView = false) => {
+    const isOwnPost = post.author === username;
+    const isFollowingAuthor = following.includes(post.author);
+    const isLiked = Array.isArray(post.likedBy) && post.likedBy.includes(username);
+    const likesCount = Number(post.likes) || 0;
+
+    return (
+      <article
+        key={post.id}
+        className={isMillisView ? 'mg-millis-card' : 'mg-post'}
+      >
+        <div className="mg-post-head">
+          <div className="mg-author-wrap">
+            <div className="mg-avatar">
+              {(post.author?.[0] || '?').toUpperCase()}
+            </div>
+            <span className="mg-author">{post.author}</span>
+            {!isOwnPost && (
+              <button
+                type="button"
+                onClick={() => handleToggleFollow(post.author)}
+                className={
+                  isFollowingAuthor ? 'mg-follow-btn following' : 'mg-follow-btn'
+                }
+              >
+                {isFollowingAuthor ? (
+                  <>
+                    <UserCheck size={13} />
+                    <span>Вы подписаны</span>
+                  </>
+                ) : (
+                  <>
+                    <UserPlus size={13} />
+                    <span>Подписаться</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          <div className="mg-post-meta">
+            {isMillisView && <span className="mg-millis-badge">Милис</span>}
+            <span className="mg-date">{post.createdAt}</span>
+            {isOwnPost && (
+              <button
+                type="button"
+                onClick={() => handleDeletePost(post)}
+                disabled={deletingPostId === post.id}
+                className="mg-delete-btn"
+                title="Удалить свой пост"
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {post.mediaType === 'video' ? (
+          <video
+            src={post.image}
+            controls
+            playsInline
+            className={isMillisView ? 'mg-millis-media' : 'mg-img'}
+          />
+        ) : (
+          <img
+            src={post.image}
+            alt="Post"
+            className={isMillisView ? 'mg-millis-media' : 'mg-img'}
+          />
+        )}
+
+        <div className="mg-post-body">
+          <div className="mg-post-stats">
+            <button
+              type="button"
+              onClick={() => handleLike(post.id)}
+              className={isLiked ? 'mg-like-btn liked' : 'mg-like-btn'}
+            >
+              <Heart size={20} fill={isLiked ? 'currentColor' : 'none'} />
+              <span>{likesCount}</span>
+            </button>
+            <span
+              style={{
+                color: '#a1a1aa',
+                fontSize: '13px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <MessageCircle size={19} />
+              <span>{post.comments?.length || 0}</span>
+            </span>
+          </div>
+
+          {post.caption && (
+            <div className="mg-caption">
+              <b>{post.author}</b> {post.caption}
+            </div>
+          )}
+
+          {post.comments?.length > 0 && (
+            <div className="mg-comments">
+              {post.comments.map((c, idx) => (
+                <div key={idx} className="mg-comment">
+                  <b>{c.author}:</b> {c.text}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="mg-comment-form">
+            <input
+              type="text"
+              placeholder="Добавить комментарий..."
+              value={commentInputs[post.id] || ''}
+              onChange={(e) =>
+                setCommentInputs({ ...commentInputs, [post.id]: e.target.value })
+              }
+              onKeyDown={(e) => e.key === 'Enter' && handleComment(post.id)}
+              className="mg-comment-input"
+            />
+            <button
+              type="button"
+              onClick={() => handleComment(post.id)}
+              className="mg-send-btn"
+              title="Отправить"
+              style={{ display: 'inline-flex', alignItems: 'center' }}
+            >
+              <Send size={16} />
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div>
+      <header className="mg-header">
+        <div className="mg-header-inner">
+          <div className="mg-logo">miligram</div>
+          <div className="mg-actions">
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className="mg-user-btn"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <User size={14} />
+              <span>{username}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateModal(activeTab === 'millis' ? 'millis' : 'post')}
+              className="mg-plus-btn"
+              title="Создать"
+              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <PlusSquare size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mg-logout-btn"
+              title="Выйти из аккаунта"
+            >
+              <LogOut size={14} />
+              <span>Выйти</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mg-feed">
+        {activeTab === 'feed' && (
+          <>
+            {following.length === 0 && (
+              <div className="mg-notice">
+                <div>
+                  В ленте публикаций показываются посты аккаунтов, на которые ты подписан.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('millis')}
+                  className="mg-btn-secondary"
+                >
+                  Открыть Милис и найти авторов
+                </button>
+              </div>
+            )}
+
+            {feedPosts.length === 0 ? (
+              <div className="mg-empty">
+                Здесь пока пусто — подпишись на кого-нибудь в <b>Милис</b> или нажми <b>+</b>,
+                чтобы выложить свой пост.
+              </div>
+            ) : (
+              feedPosts.map((post) => renderPostCard(post, false))
+            )}
+          </>
+        )}
+
+        {activeTab === 'millis' && (
+          <>
+            <div className="mg-notice">
+              <div>
+                <b>Милис</b> — здесь собраны ролики и карточки со всех аккаунтов, даже если ты
+                на них ещё не подписан.
+              </div>
+            </div>
+
+            {millisItems.length === 0 ? (
+              <div className="mg-empty">
+                В <b>Милис</b> пока нет роликов. Нажми <b>+</b> сверху, чтобы добавить первый!
+              </div>
+            ) : (
+              millisItems.map((item) => renderPostCard(item, true))
+            )}
+          </>
+        )}
+
+        {activeTab === 'profile' && (
+          <section className="mg-profile-card">
+            <div className="mg-profile-top">
+              <div className="mg-author-wrap">
+                <div className="mg-profile-avatar">
+                  {(username?.[0] || '?').toUpperCase()}
+                </div>
+                <div>
+                  <div style={{ fontSize: '18px', fontWeight: 800 }}>{username}</div>
+                  <div style={{ fontSize: '12px', color: '#a1a1aa' }}>Мой профиль в miligram</div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mg-logout-btn"
+              >
+                <LogOut size={14} />
+                <span>Выйти</span>
+              </button>
+            </div>
+
+            <div className="mg-stats-row">
+              <div className="mg-stat-box">
+                <div className="mg-stat-num">{myPosts.length}</div>
+                <div className="mg-stat-label">Публикации</div>
+              </div>
+              <div className="mg-stat-box">
+                <div className="mg-stat-num">{following.length}</div>
+                <div className="mg-stat-label">Подписки</div>
+              </div>
+              <div className="mg-stat-box">
+                <div className="mg-stat-num">
+                  {posts.reduce(
+                    (acc, p) => acc + (Array.isArray(p.likedBy) ? p.likedBy.length : 0),
+                    0
+                  )}
+                </div>
+                <div className="mg-stat-label">Лайков всего</div>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: 700, marginBottom: '8px' }}>
+                Мои подписки ({following.length})
+              </div>
+              {following.length === 0 ? (
+                <div style={{ fontSize: '12px', color: '#71717a' }}>
+                  Ты пока ни на кого не подписан.
+                </div>
+              ) : (
+                <div className="mg-following-list">
+                  {following.map((person) => (
+                    <span key={person} className="mg-chip">
+                      {person}
+                    </span>
+                  ))}
                 </div  <span className="mg-date">{post.createdAt}</span>
                     {isOwnPost && (
                       <button
