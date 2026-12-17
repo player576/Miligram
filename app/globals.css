@@ -371,3 +371,26 @@ body {
   align-items: center;
   gap: 5px;
 }
+
+.mg-post-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mg-delete-btn {
+  background: none;
+  border: none;
+  color: #71717a;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-delete-btn:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.12);
+}
