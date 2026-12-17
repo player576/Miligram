@@ -1,7 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Heart, LogOut, MessageCircle, PlusSquare, Send, User } from 'lucide-react';
+import {
+  Heart,
+  LogOut,
+  MessageCircle,
+  PlusSquare,
+  Send,
+  Trash2,
+  User,
+} from 'lucide-react';
 
 export default function Millgram() {
   const [posts, setPosts] = useState([]);
@@ -19,6 +27,7 @@ export default function Millgram() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [commentInputs, setCommentInputs] = useState({});
+  const [deletingPostId, setDeletingPostId] = useState('');
 
   useEffect(() => {
     const savedName = localStorage.getItem('millgram_user');
@@ -135,6 +144,35 @@ export default function Millgram() {
       setErrorMsg('Ошибка сети при отправке поста');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeletePost = async (post) => {
+    if (!post || post.author !== username || deletingPostId) return;
+
+    setDeletingPostId(post.id);
+    try {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          postId: post.id,
+          user: username,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPosts(Array.isArray(data) ? data : []);
+      } else {
+        alert(data?.error || 'Не удалось удалить пост');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Ошибка сети при удалении поста');
+    } finally {
+      setDeletingPostId('');
     }
   };
 
@@ -297,6 +335,7 @@ export default function Millgram() {
           </div>
         ) : (
           posts.map((post) => {
+            const isOwnPost = post.author === username;
             const isLiked = Array.isArray(post.likedBy) && post.likedBy.includes(username);
             const likesCount = Number(post.likes) || 0;
 
@@ -309,7 +348,20 @@ export default function Millgram() {
                     </div>
                     <span className="mg-author">{post.author}</span>
                   </div>
-                  <span className="mg-date">{post.createdAt}</span>
+                  <div className="mg-post-meta">
+                    <span className="mg-date">{post.createdAt}</span>
+                    {isOwnPost && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePost(post)}
+                        disabled={deletingPostId === post.id}
+                        className="mg-delete-btn"
+                        title="Удалить свой пост"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <img src={post.image} alt="Post" className="mg-img" />
@@ -440,4 +492,3 @@ export default function Millgram() {
     </div>
   );
 }
-                      
